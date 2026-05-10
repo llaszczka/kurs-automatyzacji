@@ -1,0 +1,165 @@
+{
+  "name": "M2 Demo: IF + Switch (pogoda Warszawa)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [200, 400]
+    },
+    {
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast?latitude=52.23&longitude=21.01&current_weather=true",
+        "options": {
+          "retry": { "enabled": true, "maxTries": 3, "waitBetweenTries": 1000 }
+        }
+      },
+      "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+      "name": "HTTP - Pogoda Warszawa",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [420, 400]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "fields": {
+          "values": [
+            { "name": "temp", "type": "numberValue", "numberValue": "={{ $json.current_weather.temperature }}" },
+            { "name": "wiatr", "type": "numberValue", "numberValue": "={{ $json.current_weather.windspeed }}" },
+            { "name": "data", "type": "stringValue", "stringValue": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}" }
+          ]
+        },
+        "include": "all"
+      },
+      "id": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+      "name": "Set - Wyciągnij temp",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [640, 400]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+                "conditions": [
+                  { "leftValue": "={{ $json.temp }}", "rightValue": 0, "operator": { "type": "number", "operation": "smaller" } }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Mróz"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+                "conditions": [
+                  { "leftValue": "={{ $json.temp }}", "rightValue": 15, "operator": { "type": "number", "operation": "smaller" } }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Chłodno"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+                "conditions": [
+                  { "leftValue": "={{ $json.temp }}", "rightValue": 25, "operator": { "type": "number", "operation": "smaller" } }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Ciepło"
+            }
+          ]
+        },
+        "options": { "fallbackOutput": "extra", "renameFallbackOutput": "Gorąco" }
+      },
+      "id": "dddddddd-dddd-dddd-dddd-dddddddddddd",
+      "name": "Switch - Strefa pogodowa",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [860, 400]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "fields": {
+          "values": [{ "name": "komunikat", "type": "stringValue", "stringValue": "=🥶 Mróz w Warszawie: {{ $json.temp }}°C. Załóż czapkę." }]
+        },
+        "include": "all"
+      },
+      "id": "eeeeeeee-eeee-eeee-eeee-eeeeeeee0001",
+      "name": "Set - Mróz",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1080, 100]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "fields": {
+          "values": [{ "name": "komunikat", "type": "stringValue", "stringValue": "=🧣 Chłodno w Warszawie: {{ $json.temp }}°C. Weź kurtkę." }]
+        },
+        "include": "all"
+      },
+      "id": "eeeeeeee-eeee-eeee-eeee-eeeeeeee0002",
+      "name": "Set - Chłodno",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1080, 280]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "fields": {
+          "values": [{ "name": "komunikat", "type": "stringValue", "stringValue": "=🙂 Ciepło w Warszawie: {{ $json.temp }}°C. Idealna pogoda na spacer." }]
+        },
+        "include": "all"
+      },
+      "id": "eeeeeeee-eeee-eeee-eeee-eeeeeeee0003",
+      "name": "Set - Ciepło",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1080, 460]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "fields": {
+          "values": [{ "name": "komunikat", "type": "stringValue", "stringValue": "=🥵 Gorąco w Warszawie: {{ $json.temp }}°C. Pij dużo wody." }]
+        },
+        "include": "all"
+      },
+      "id": "eeeeeeee-eeee-eeee-eeee-eeeeeeee0004",
+      "name": "Set - Gorąco",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1080, 640]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": { "main": [[{ "node": "HTTP - Pogoda Warszawa", "type": "main", "index": 0 }]] },
+    "HTTP - Pogoda Warszawa": { "main": [[{ "node": "Set - Wyciągnij temp", "type": "main", "index": 0 }]] },
+    "Set - Wyciągnij temp": { "main": [[{ "node": "Switch - Strefa pogodowa", "type": "main", "index": 0 }]] },
+    "Switch - Strefa pogodowa": {
+      "main": [
+        [{ "node": "Set - Mróz", "type": "main", "index": 0 }],
+        [{ "node": "Set - Chłodno", "type": "main", "index": 0 }],
+        [{ "node": "Set - Ciepło", "type": "main", "index": 0 }],
+        [{ "node": "Set - Gorąco", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "versionId": "m2-demo-if-switch-v1",
+  "meta": { "instanceId": "kurs-automatyzacji-m2" },
+  "tags": [{ "name": "M2-wokabular", "id": "m2" }]
+}

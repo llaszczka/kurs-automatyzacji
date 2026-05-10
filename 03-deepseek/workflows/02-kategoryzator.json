@@ -1,0 +1,228 @@
+{
+  "name": "M3 Kategoryzator z monitoringiem",
+  "active": false,
+  "tags": [
+    { "name": "M3-kategoryzator" },
+    { "name": "demo" }
+  ],
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Warsaw"
+  },
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "node-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "tekst",
+              "value": "W weekend wybieramy się na koncert Patti Smith do Warszawy, a potem na wystawę monumentalnych malarzy."
+            },
+            {
+              "name": "model",
+              "value": "deepseek-chat"
+            },
+            {
+              "name": "prompt_system",
+              "value": "Jesteś klasyfikatorem treści po polsku.\n\nKlasyfikujesz tekst do jednej z 5 kategorii:\n- \"tech\" (programowanie, software, IT, AI, hardware)\n- \"biznes\" (firmy, finanse, marketing, sprzedaż)\n- \"kultura\" (sztuka, literatura, film, muzyka, podróże)\n- \"nauka\" (medycyna, fizyka, biologia, astronomia, chemia)\n- \"inne\" (gdy nie pasuje do powyższych)\n\nZwracasz JEDEN obiekt JSON o schemacie:\n{\n  \"kategoria\": \"tech\" | \"biznes\" | \"kultura\" | \"nauka\" | \"inne\",\n  \"confidence\": liczba 0.0-1.0,\n  \"uzasadnienie\": string (max 100 znaków po polsku)\n}\n\nNie pisz nic poza JSON."
+            }
+          ],
+          "number": [
+            { "name": "temperature", "value": 0.1 },
+            { "name": "max_tokens", "value": 300 }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-set-params",
+      "name": "Set - Parametry",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.deepseek.com/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{ $json.model }}\",\n  \"temperature\": {{ $json.temperature }},\n  \"max_tokens\": {{ $json.max_tokens }},\n  \"response_format\": { \"type\": \"json_object\" },\n  \"messages\": [\n    { \"role\": \"system\", \"content\": {{ JSON.stringify($json.prompt_system) }} },\n    { \"role\": \"user\", \"content\": {{ JSON.stringify('Tekst do klasyfikacji:\\n' + $json.tekst) }} }\n  ]\n}",
+        "options": {
+          "retry": {
+            "retry": {
+              "maxTries": 3,
+              "waitBetweenTries": 5000
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "node-deepseek",
+      "name": "HTTP - DeepSeek",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_DEEPSEEK_CRED_ID",
+          "name": "DeepSeek API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.item.json;\nconst validKategorie = ['tech', 'biznes', 'kultura', 'nauka', 'inne'];\nconst errors = [];\n\nlet parsed;\ntry {\n  parsed = JSON.parse(item.choices[0].message.content);\n} catch (e) {\n  errors.push(`JSON parse failed: ${e.message}`);\n  parsed = {};\n}\n\nif (!validKategorie.includes(parsed.kategoria)) {\n  errors.push(`Nieprawidłowa kategoria: ${parsed.kategoria}`);\n}\nif (typeof parsed.confidence !== 'number' || parsed.confidence < 0 || parsed.confidence > 1) {\n  errors.push(`Nieprawidłowy confidence: ${parsed.confidence}`);\n}\nif (typeof parsed.uzasadnienie !== 'string' || parsed.uzasadnienie.length > 100) {\n  errors.push('Złe uzasadnienie');\n}\n\nconst usage = item.usage || {};\nconst promptIn = usage.prompt_tokens || 0;\nconst cacheHit = usage.prompt_cache_hit_tokens || 0;\nconst promptMiss = promptIn - cacheHit;\nconst completion = usage.completion_tokens || 0;\nconst cost = (promptMiss * 0.27 + cacheHit * 0.07 + completion * 1.10) / 1_000_000;\n\nconst tekstSrc = $node['Set - Parametry']?.json?.tekst || '';\n\nreturn [{\n  json: {\n    czas: new Date().toISOString(),\n    tekst_short: tekstSrc.slice(0, 100),\n    kategoria: parsed.kategoria || null,\n    confidence: parsed.confidence ?? null,\n    uzasadnienie: parsed.uzasadnienie || null,\n    prompt_tokens: promptIn,\n    completion_tokens: completion,\n    cache_hit_tokens: cacheHit,\n    koszt_usd: Number(cost.toFixed(8)),\n    valid: errors.length === 0,\n    errors: errors\n  }\n}];"
+      },
+      "id": "node-validate",
+      "name": "Code - Walidacja + koszt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "typeValidation": "strict" },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if",
+      "name": "IF - Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SHEETS_DOC_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "DeepSeek Logs",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "czas": "={{ $json.czas }}",
+            "tekst": "={{ $json.tekst_short }}",
+            "kategoria": "={{ $json.kategoria }}",
+            "confidence": "={{ $json.confidence }}",
+            "prompt_tokens": "={{ $json.prompt_tokens }}",
+            "completion_tokens": "={{ $json.completion_tokens }}",
+            "cache_hit_tokens": "={{ $json.cache_hit_tokens }}",
+            "koszt_usd": "={{ $json.koszt_usd }}",
+            "valid": "={{ $json.valid }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "node-sheets",
+      "name": "Sheets - Append log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1340, 200],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_SHEETS_CRED_ID",
+          "name": "Google Sheets - Kurs"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "text": "=✅ Kategoryzator\n\n📝 *Tekst:* {{ $json.tekst_short }}\n🏷️ *Kategoria:* `{{ $json.kategoria }}`\n📊 *Confidence:* {{ $json.confidence }}\n💬 *Uzasadnienie:* {{ $json.uzasadnienie }}\n💰 *Koszt:* ${{ $json.koszt_usd }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "node-tg-ok",
+      "name": "Telegram - Wynik",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1560, 200],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_TELEGRAM_CRED_ID",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "text": "=⚠️ Kategoryzator — walidacja FAIL\n\n📝 *Tekst:* {{ $json.tekst_short }}\n❌ *Errors:* {{ $json.errors.join(' | ') }}\n💰 *Koszt:* ${{ $json.koszt_usd }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "node-tg-alert",
+      "name": "Telegram - Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1340, 420],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_TELEGRAM_CRED_ID",
+          "name": "Telegram Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Set - Parametry", "type": "main", "index": 0 }]]
+    },
+    "Set - Parametry": {
+      "main": [[{ "node": "HTTP - DeepSeek", "type": "main", "index": 0 }]]
+    },
+    "HTTP - DeepSeek": {
+      "main": [[{ "node": "Code - Walidacja + koszt", "type": "main", "index": 0 }]]
+    },
+    "Code - Walidacja + koszt": {
+      "main": [[{ "node": "IF - Valid?", "type": "main", "index": 0 }]]
+    },
+    "IF - Valid?": {
+      "main": [
+        [{ "node": "Sheets - Append log", "type": "main", "index": 0 }],
+        [{ "node": "Telegram - Alert", "type": "main", "index": 0 }]
+      ]
+    },
+    "Sheets - Append log": {
+      "main": [[{ "node": "Telegram - Wynik", "type": "main", "index": 0 }]]
+    }
+  },
+  "_README": "Workflow demo M3.5. Po imporcie: 1) podmień 3× REPLACE_WITH_*_CRED_ID na realne ID credentials w Twoim n8n (DeepSeek httpHeaderAuth z Authorization: Bearer <key>, Google Sheets OAuth2, Telegram Bot API). 2) podmień REPLACE_WITH_SHEETS_DOC_ID na ID arkusza 'DeepSeek Logs'. 3) ustaw env TELEGRAM_CHAT_ID w workflow Settings → Variables. 4) Manual Execute na domyślnym tekście — log w Sheets + wynik na Telegramie."
+}

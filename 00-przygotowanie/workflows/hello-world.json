@@ -1,0 +1,82 @@
+{
+  "name": "Hello World",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1b2c3d4-1111-2222-3333-aaaaaaaaaaaa",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://uselessfacts.jsph.pl/api/v2/facts/random?language=en",
+        "options": {}
+      },
+      "id": "b2c3d4e5-2222-3333-4444-bbbbbbbbbbbb",
+      "name": "HTTP Request - Random Fact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "chatId": "PUT_YOUR_CHAT_ID_HERE",
+        "text": "=🤓 Ciekawostka z n8n:\n\n{{ $json.text }}\n\n_Źródło: {{ $json.source }}_",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "c3d4e5f6-3333-4444-5555-cccccccccccc",
+      "name": "Telegram - Send Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [720, 300],
+      "credentials": {
+        "telegramApi": {
+          "id": "PUT_CREDENTIAL_ID_HERE",
+          "name": "Telegram API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Random Fact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Random Fact": {
+      "main": [
+        [
+          {
+            "node": "Telegram - Send Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "hello-world-v1",
+  "meta": {
+    "instanceId": "kurs-automatyzacji-m0"
+  },
+  "tags": [
+    {
+      "name": "M0-przygotowanie",
+      "id": "m0"
+    }
+  ]
+}

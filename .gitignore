@@ -1,0 +1,42 @@
+# Klucze API i tokeny — NIGDY nie commituj
+.env
+*.env
+*.token
+*.key
+secrets/
+*secret*
+*credential*
+
+# Eksporty n8n mogą zawierać credentiale — ostrożnie
+# (pliki w workflows/ są bezpieczne, bo placeholder zamiast prawdziwych danych)
+# n8n-export-with-credentials*.json
+
+# Notatki prywatne — lokalnie, poza repo
+notatki/
+**/notatki-prywatne*
+**/notatki-private*
+
+# Lokalna baza danych n8n
+.n8n/
+n8n-database.sqlite
+*.sqlite
+
+# Node.js / npm
+node_modules/
+npm-debug.log*
+
+# Claude Code — ustawienia lokalne
+.claude/
+
+# Pliki systemowe Windows
+Thumbs.db
+desktop.ini
+
+# Pliki edytorów
+.vscode/settings.json
+*.swp
+*~
+
+# Logi
+*.log
+logs/
