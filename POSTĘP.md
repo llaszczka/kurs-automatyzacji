@@ -27,7 +27,7 @@
 | M0    | L0.1 | ✅ | 2026-05-08 | n8n zainstalowany, UI działa, Manual Trigger przetestowany. |
 | M0    | L0.2 | ✅ | 2026-05-08 | Klucz DeepSeek wygenerowany, Credential "DeepSeek API" w n8n zapisany. |
 | M0    | L0.3 | ✅ | 2026-05-09 | Bot Telegram utworzony, chat_id uzyskany, Credential "Telegram API" w n8n zapisany, test wysyłki przeszedł. |
-| M0    | L0.4 | ⏳ rozpisany, czeka na realizację przez ucznia | — | Materiał przygotowany. Łukasz przerabia w trybie nauki. |
+| M0    | L0.4 | ✅ | 2026-05-10 | Repo na GitHub, .gitignore, hello-world.json zaimportowany i uruchomiony. Ciekawostka dotarła na Telegram. Stack M0 potwierdzony end-to-end. |
 | M1    | L1.1–L1.5 | ⏳ rozpisany, czeka na realizację przez ucznia | — | Moduł konceptualny. Artefakt końcowy: `01-fundamenty/moja-mapa-procesow.md`. |
 | M2    | L2.1–L2.6 | ⏳ rozpisany, czeka na realizację przez ucznia | — | Hands-on. Mini-projekt: `pogoda-mini-projekt.json` + pomiar czasu „od pomysłu do działającego workflow”. |
 | M3    | L3.1–L3.5 | ⏳ rozpisany, czeka na realizację przez ucznia | — | DeepSeek przez HTTP, structured output, walidacja, monitoring kosztów w Sheets. Mini-projekt: `02-kategoryzator.json`. |
